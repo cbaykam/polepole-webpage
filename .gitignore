@@ -1,0 +1,7 @@
+.direnv/
+node_modules/
+_site/
+result
+result-*
+.DS_Store
+*.log

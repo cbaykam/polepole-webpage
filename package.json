@@ -1,0 +1,11 @@
+{
+  "name": "polepole-webpage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PolePole Software Ventures — Company Website (GitHub Pages + Tailwind CSS)",
+  "scripts": {
+    "build": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --minify",
+    "dev": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --watch",
+    "serve": "python3 -m http.server 8080"
+  }
+}
