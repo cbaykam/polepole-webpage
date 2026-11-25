@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["main", "master"]
+  push:
+    branches-ignore: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Build & Verify Site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v16
+
+      - name: Enable Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@v11
+
+      - name: Check flake metadata
+        run: nix flake check --no-build
+
+      - name: Build static site with Nix
+        run: nix build .#site -o result
+
+      - name: Verify built output & asset links
+        run: |
+          test -f result/index.html
+          test -f result/CNAME
+          test -f result/.nojekyll
+          test -s result/assets/css/styles.css
+
+          python3 - <<'EOF'
+          import pathlib, re, sys
+
+          root = pathlib.Path("result")
+          html = (root / "index.html").read_text(encoding="utf-8")
+          refs = sorted(set(re.findall(r'(?:src|href)="\./([^"]+)"', html)))
+          missing = [r for r in refs if not (root / r).is_file()]
+          if missing:
+              print("Missing referenced assets:", missing, file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified {len(refs)} local asset references:", ", ".join(refs))
+          EOF
